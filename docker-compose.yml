@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cafehub
+      POSTGRES_USER: cafehub
+      POSTGRES_PASSWORD: cafehub_dev_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cafehub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__Provider: Postgres
+      ConnectionStrings__Default: Host=db;Port=5432;Database=cafehub;Username=cafehub;Password=cafehub_dev_password
+      Jwt__Secret: ${Jwt__Secret:-CafeHub_Docker_Secret_Key_Change_In_Prod_32Chars!}
+      Seed__AdminPassword: ${Seed__AdminPassword:-Admin@123}
+      Seed__StaffPassword: ${Seed__StaffPassword:-Staff@123}
+    ports:
+      - "5000:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
