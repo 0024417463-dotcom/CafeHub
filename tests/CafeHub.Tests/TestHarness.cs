@@ -38,7 +38,7 @@ public sealed class TestScope : IDisposable
     public AppDbContext Db { get; }
     public FakeClock Clock { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();
-    public IPasswordHasher Hasher { get; } = new BcryptPasswordHasher();
+    public IPasswordHasher Hasher { get; } = new Argon2PasswordHasher();
     public SettingsAndAuditService Audit { get; }
     public AuthService Auth { get; }
     public MenuService Menu { get; }
