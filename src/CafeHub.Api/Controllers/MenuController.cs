@@ -1,5 +1,5 @@
+using CafeHub.Application.Abstractions;
 using CafeHub.Application.Dtos;
-using CafeHub.Application.Services;
 using CafeHub.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,9 +10,9 @@ namespace CafeHub.Api.Controllers;
 [Authorize]
 public class MenuController : ControllerBase
 {
-    private readonly MenuService _menu;
+    private readonly IMenuService _menu;
 
-    public MenuController(MenuService menu) => _menu = menu;
+    public MenuController(IMenuService menu) => _menu = menu;
 
     [HttpGet("api/menu")]
     public Task<IReadOnlyList<MenuCategoryDto>> GetCounterMenu(CancellationToken ct) =>

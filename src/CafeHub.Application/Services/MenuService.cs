@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CafeHub.Application.Services;
 
-public class MenuService
+public class MenuService : IMenuService
 {
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _current;

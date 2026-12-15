@@ -9,8 +9,16 @@ using CafeHub.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, loggerConfig) =>
+    loggerConfig
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}"));
 
 builder.Services.AddCafeHubInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
@@ -56,7 +64,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     return;
                 }
 
-                var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<IAppDbContext>();
                 var user = await db.Users.AsNoTracking()
                     .Where(u => u.Id == userId)
                     .Select(u => new { u.IsActive, u.TokenVersion })
@@ -90,6 +98,7 @@ using (var scope = app.Services.CreateScope())
     await DbSeeder.SeedAsync(db, hasher, clock, adminPw, staffPw);
 }
 
+app.UseSerilogRequestLogging();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

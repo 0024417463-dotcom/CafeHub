@@ -266,3 +266,21 @@ public class SystemSettingConfiguration : IEntityTypeConfiguration<SystemSetting
         b.Property(x => x.Value).HasMaxLength(200).IsRequired();
     }
 }
+
+public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
+{
+    public void Configure(EntityTypeBuilder<RefreshToken> b)
+    {
+        b.ToTable("refresh_tokens");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.TokenHash).HasMaxLength(128).IsRequired();
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => new { x.UserId, x.RevokedAt });
+        b.Property(x => x.ReplacedByTokenHash).HasMaxLength(128);
+        b.Property(x => x.Version).IsConcurrencyToken();
+
+        b.HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

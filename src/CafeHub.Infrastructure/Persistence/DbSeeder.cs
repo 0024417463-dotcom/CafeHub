@@ -12,7 +12,11 @@ public static class DbSeeder
     public static async Task SeedAsync(AppDbContext db, IPasswordHasher hasher, IClock clock,
         string adminPassword, string staffPassword)
     {
-        await db.Database.EnsureCreatedAsync();
+        var isPostgres = db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+        if (isPostgres && db.Database.GetMigrations().Any())
+            await db.Database.MigrateAsync();
+        else
+            await db.Database.EnsureCreatedAsync();
 
         var now = clock.UtcNow;
 
