@@ -59,10 +59,6 @@ export function LoginPage() {
             {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
-
-        <div className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-          Tài khoản mẫu: <b>admin</b> / <code>Admin@123</code> hoặc <b>nv01</b> / <code>Staff@123</code>
-        </div>
       </div>
     </div>
   );

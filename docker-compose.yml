@@ -5,6 +5,8 @@ services:
       POSTGRES_DB: cafehub
       POSTGRES_USER: cafehub
       POSTGRES_PASSWORD: cafehub_dev_password
+    ports:
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

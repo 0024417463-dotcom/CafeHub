@@ -4,13 +4,14 @@ Hệ thống quản lý gọi món tại bàn cho quán cà phê (bản thu hẹ
 
 ## Công nghệ
 
-- **Backend:** ASP.NET Core (.NET 10), Entity Framework Core (SQLite mặc định khi chạy local, PostgreSQL khi chạy Docker), JWT + BCrypt, Clean Architecture (`Domain → Application → Infrastructure → Api`).
+- **Backend:** ASP.NET Core (.NET 10), Entity Framework Core + **PostgreSQL** (Npgsql), JWT + BCrypt, Clean Architecture (`Domain → Application → Infrastructure → Api`).
 - **Frontend:** React 19 + TypeScript + Vite (`client/`).
 - **Test:** xUnit (`tests/CafeHub.Tests`).
 
-## Cách chạy nhanh trên máy (không cần Docker)
+## Cách chạy nhanh trên máy (Local + PostgreSQL)
 
-Mở **2 cửa sổ terminal** trong thư mục `CafeHub/`:
+1. Khởi động **PostgreSQL** (bằng Docker `docker compose up -d db`, hoặc PostgreSQL cài sẵn trên máy và sửa `ConnectionStrings:Default` trong `src/CafeHub.Api/appsettings.json`).
+2. Mở **2 cửa sổ terminal** trong thư mục `CafeHub/`:
 
 ### 1. Chạy Backend API (cổng `5000`)
 
@@ -20,7 +21,7 @@ dotnet run --project src/CafeHub.Api --urls http://localhost:5000
 
 - Swagger: `http://localhost:5000/swagger`
 - Health check: `http://localhost:5000/health`
-- CSDL SQLite `cafehub.db` và dữ liệu mẫu được tự tạo ở lần chạy đầu tiên.
+- Các bảng PostgreSQL và dữ liệu mẫu được tự tạo ở lần chạy đầu tiên.
 
 ### 2. Chạy Frontend React (cổng `5173`)
 

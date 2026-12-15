@@ -16,3 +16,7 @@ client/dist/
 .vs/
 .vscode/
 .idea/
+
+# Test results & Office temp files
+TestResults/
+~$*
