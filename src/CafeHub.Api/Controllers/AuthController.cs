@@ -18,6 +18,19 @@ public class AuthController : ControllerBase
     public Task<LoginResponse> Login([FromBody] LoginRequest req, CancellationToken ct) =>
         _auth.LoginAsync(req, ct);
 
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public Task<LoginResponse> Refresh([FromBody] RefreshTokenRequest req, CancellationToken ct) =>
+        _auth.RefreshTokenAsync(req, ct);
+
+    [Authorize]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout([FromBody] LogoutRequest? req, CancellationToken ct)
+    {
+        await _auth.LogoutAsync(req, ct);
+        return NoContent();
+    }
+
     [Authorize]
     [HttpGet("me")]
     public Task<UserDto> Me(CancellationToken ct) => _auth.GetMeAsync(ct);

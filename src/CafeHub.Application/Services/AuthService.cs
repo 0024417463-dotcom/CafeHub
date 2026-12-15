@@ -61,10 +61,83 @@ public class AuthService
         }
 
         user.RegisterSuccessfulLogin();
-        await _db.SaveChangesAsync(ct);
 
         var (token, expiresAt) = _tokens.CreateToken(user);
-        return new LoginResponse(token, expiresAt, UserDto.From(user));
+        var (rawRefresh, refreshHash, refreshExpiresAt) = _tokens.CreateRefreshToken();
+        _db.RefreshTokens.Add(new RefreshToken(user.Id, refreshHash, now, refreshExpiresAt));
+        await _db.SaveChangesAsync(ct);
+
+        return new LoginResponse(token, expiresAt, UserDto.From(user), rawRefresh, refreshExpiresAt);
+    }
+
+    /// <summary>Cấp lại Access Token + xoay vòng (rotate) Refresh Token; phát hiện tái sử dụng token cũ sẽ thu hồi toàn bộ phiên.</summary>
+    public async Task<LoginResponse> RefreshTokenAsync(RefreshTokenRequest req, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.RefreshToken))
+            throw new InvalidCredentialsException("Refresh token không hợp lệ.");
+
+        var now = _clock.UtcNow;
+        var hash = _tokens.HashRefreshToken(req.RefreshToken.Trim());
+        var existing = await _db.RefreshTokens
+            .Include(rt => rt.User)
+            .FirstOrDefaultAsync(rt => rt.TokenHash == hash, ct);
+
+        if (existing is null)
+            throw new InvalidCredentialsException("Refresh token không tồn tại.");
+
+        if (existing.IsRevoked)
+        {
+            // Phát hiện tái sử dụng refresh token đã bị thu hồi → thu hồi toàn bộ token đang hoạt động của user
+            var activeTokens = await _db.RefreshTokens
+                .Where(rt => rt.UserId == existing.UserId && rt.RevokedAt == null)
+                .ToListAsync(ct);
+            foreach (var rt in activeTokens)
+                rt.Revoke(now);
+            await _db.SaveChangesAsync(ct);
+            throw new InvalidCredentialsException("Refresh token đã bị thu hồi. Vui lòng đăng nhập lại.");
+        }
+
+        if (existing.IsExpired(now))
+            throw new InvalidCredentialsException("Refresh token đã hết hạn. Vui lòng đăng nhập lại.");
+
+        if (!existing.User.IsActive)
+            throw new BusinessRuleException(ErrorCodes.AccountDisabled, "Tài khoản đã bị vô hiệu hóa.");
+
+        var (newRaw, newHash, newRefreshExpiresAt) = _tokens.CreateRefreshToken();
+        existing.Revoke(now, newHash);
+        _db.RefreshTokens.Add(new RefreshToken(existing.UserId, newHash, now, newRefreshExpiresAt));
+
+        var (accessToken, accessExpiresAt) = _tokens.CreateToken(existing.User);
+        await _db.SaveChangesAsync(ct);
+
+        return new LoginResponse(accessToken, accessExpiresAt, UserDto.From(existing.User), newRaw, newRefreshExpiresAt);
+    }
+
+    /// <summary>Đăng xuất: thu hồi refresh token được gửi lên (hoặc toàn bộ refresh token đang hoạt động của user hiện tại).</summary>
+    public async Task LogoutAsync(LogoutRequest? req, CancellationToken ct = default)
+    {
+        var now = _clock.UtcNow;
+        if (!string.IsNullOrWhiteSpace(req?.RefreshToken))
+        {
+            var hash = _tokens.HashRefreshToken(req.RefreshToken.Trim());
+            var token = await _db.RefreshTokens
+                .FirstOrDefaultAsync(rt => rt.TokenHash == hash && rt.UserId == _current.UserId, ct);
+            if (token is not null && !token.IsRevoked)
+            {
+                token.Revoke(now);
+                await _db.SaveChangesAsync(ct);
+            }
+            return;
+        }
+
+        var active = await _db.RefreshTokens
+            .Where(rt => rt.UserId == _current.UserId && rt.RevokedAt == null)
+            .ToListAsync(ct);
+        foreach (var rt in active)
+            rt.Revoke(now);
+
+        if (active.Count > 0)
+            await _db.SaveChangesAsync(ct);
     }
 
     public async Task<UserDto> GetMeAsync(CancellationToken ct = default)

@@ -5,7 +5,16 @@ namespace CafeHub.Application.Dtos;
 
 public record LoginRequest(string Username, string Password);
 
-public record LoginResponse(string AccessToken, DateTime ExpiresAt, UserDto User);
+public record LoginResponse(
+    string AccessToken,
+    DateTime ExpiresAt,
+    UserDto User,
+    string RefreshToken,
+    DateTime RefreshTokenExpiresAt);
+
+public record RefreshTokenRequest(string RefreshToken);
+
+public record LogoutRequest(string? RefreshToken = null);
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 

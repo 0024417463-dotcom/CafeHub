@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using CafeHub.Application.Abstractions;
 using CafeHub.Domain.Entities;
@@ -15,6 +16,7 @@ public class JwtOptions
     public string Audience { get; set; } = "CafeHub.Client";
     public string Secret { get; set; } = "CHANGE_ME_DEV_SECRET_AT_LEAST_32_CHARS_LONG!!";
     public int ExpiryHours { get; set; } = 8;
+    public int RefreshTokenExpiryDays { get; set; } = 7;
 }
 
 public class JwtTokenService : ITokenService
@@ -53,5 +55,23 @@ public class JwtTokenService : ITokenService
             signingCredentials: creds);
 
         return (new JwtSecurityTokenHandler().WriteToken(token), expires);
+    }
+
+    public (string RawToken, string TokenHash, DateTime ExpiresAt) CreateRefreshToken()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(48);
+        var raw = Convert.ToBase64String(bytes)
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
+        var hash = HashRefreshToken(raw);
+        var expires = _clock.UtcNow.AddDays(_options.RefreshTokenExpiryDays);
+        return (raw, hash, expires);
+    }
+
+    public string HashRefreshToken(string rawToken)
+    {
+        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
+        return Convert.ToHexString(hashBytes);
     }
 }
