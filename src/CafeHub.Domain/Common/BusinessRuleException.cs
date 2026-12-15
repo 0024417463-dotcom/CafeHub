@@ -45,8 +45,9 @@ public class AccountLockedException : Exception
     }
 }
 
-/// <summary>Sai thông tin đăng nhập → HTTP 401.</summary>
+/// <summary>Sai thông tin đăng nhập hoặc token không hợp lệ → HTTP 401.</summary>
 public class InvalidCredentialsException : Exception
 {
-    public InvalidCredentialsException() : base("Tên đăng nhập hoặc mật khẩu không đúng.") { }
+    public InvalidCredentialsException(string? message = null)
+        : base(message ?? "Tên đăng nhập hoặc mật khẩu không đúng.") { }
 }
